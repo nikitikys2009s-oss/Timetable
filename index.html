@@ -167,6 +167,43 @@
       background-color: var(--surface-hover);
     }
 
+    /* Підсвічування поточного / найближчого уроку */
+    .lesson.is-current .lesson-row {
+      background-color: #eef3ee;
+    }
+
+    .lesson.is-current .lesson-row:hover {
+      background-color: #e7eee7;
+    }
+
+    .lesson.is-next .lesson-row {
+      background-color: #f6f1ea;
+    }
+
+    .lesson.is-next .lesson-row:hover {
+      background-color: #f0eae0;
+    }
+
+    .status-badge {
+      font-size: 0.68rem;
+      font-weight: 500;
+      padding: 1px 8px;
+      border-radius: 999px;
+      line-height: 1.45;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+
+    .status-badge.current {
+      color: #4f6f55;
+      background: #dce8dd;
+    }
+
+    .status-badge.next {
+      color: #7d6d58;
+      background: #ebe3d6;
+    }
+
     /* М'яка кольорова смужка зліва */
     .color-bar {
       width: 4px;
@@ -330,11 +367,88 @@
       color: #b0a79c;
     }
 
+    /* Фото в нотатці */
+    .note-images {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .note-images:empty {
+      display: none;
+    }
+
+    .note-image-wrap {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e4ddd2;
+      background: #fff;
+      line-height: 0;
+    }
+
+    .note-image {
+      display: block;
+      width: 120px;
+      height: 86px;
+      object-fit: cover;
+      cursor: zoom-in;
+      transition: opacity 0.15s ease;
+    }
+
+    .note-image:hover {
+      opacity: 0.92;
+    }
+
+    .note-image-remove {
+      appearance: none;
+      border: none;
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(58, 54, 49, 0.68);
+      color: #fdfbf8;
+      font-size: 13px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.78;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .note-image-remove:hover {
+      opacity: 1;
+      background: rgba(58, 54, 49, 0.9);
+    }
+
     .note-footer {
       display: flex;
-      justify-content: flex-end;
-      min-height: 16px;
-      margin-top: 4px;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 18px;
+      margin-top: 6px;
+    }
+
+    .add-photo-btn {
+      appearance: none;
+      background: none;
+      border: none;
+      color: #a69d91;
+      font-family: inherit;
+      font-size: 0.74rem;
+      cursor: pointer;
+      padding: 1px 2px;
+      transition: color 0.15s ease;
+    }
+
+    .add-photo-btn:hover {
+      color: var(--text-muted);
     }
 
     .save-hint {
@@ -348,13 +462,39 @@
       opacity: 1;
     }
 
+    /* Перегляд фото на весь екран */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 31, 28, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 10px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+      background: #fff;
+    }
+
     /* Низ сторінки — непомітний бекап */
     .footer {
       margin-top: 26px;
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 14px;
+      flex-wrap: wrap;
+      gap: 6px 14px;
       font-size: 0.78rem;
       color: var(--text-soft);
     }
@@ -375,6 +515,10 @@
       color: var(--text-muted);
     }
 
+    .footer-link-danger:hover {
+      color: #a46464;
+    }
+
     .footer-dot {
       opacity: 0.5;
     }
@@ -384,7 +528,8 @@
     }
 
     .toggle-btn:focus-visible,
-    .footer-link:focus-visible {
+    .footer-link:focus-visible,
+    .add-photo-btn:focus-visible {
       outline: 2px solid #b5c3b6;
       outline-offset: 2px;
     }
@@ -425,6 +570,11 @@
 
       .note-box {
         margin: 0 12px 12px 26px;
+      }
+
+      .note-image {
+        width: 102px;
+        height: 76px;
       }
     }
   </style>
@@ -480,14 +630,22 @@
     <footer class="footer">
       <button type="button" class="footer-link" id="exportBtn">Зберегти копію</button>
       <span class="footer-dot">·</span>
+      <button type="button" class="footer-link footer-link-danger" id="clearBtn">Очистити нотатки</button>
+      <span class="footer-dot">·</span>
       <button type="button" class="footer-link" id="importBtn">Відновити з копії</button>
       <input type="file" accept=".json,application/json" class="hidden-input" id="importInput">
     </footer>
   </div>
 
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <img id="lightboxImg" src="" alt="Фото з нотатки">
+  </div>
+
   <script>
     (function () {
       const STORAGE_KEY = "pastel_study_schedule_v1";
+      const IMAGES_DB_NAME = "pastel_timetable_images_v1";
+      const IMAGES_STORE = "images";
 
       const SCHEDULE = [
         {
@@ -574,6 +732,136 @@
         }
       }
 
+      /* Просте сховище фото в IndexedDB */
+      function openImagesDb() {
+        return new Promise(function (resolve, reject) {
+          if (!window.indexedDB) {
+            reject(new Error("No IndexedDB"));
+            return;
+          }
+          const req = indexedDB.open(IMAGES_DB_NAME, 1);
+          req.onupgradeneeded = function () {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IMAGES_STORE)) {
+              db.createObjectStore(IMAGES_STORE);
+            }
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }
+
+      function loadAllImages() {
+        return openImagesDb().then(function (db) {
+          return new Promise(function (resolve) {
+            const result = {};
+            const tx = db.transaction(IMAGES_STORE, "readonly");
+            const store = tx.objectStore(IMAGES_STORE);
+            const req = store.openCursor();
+            req.onsuccess = function (e) {
+              const cursor = e.target.result;
+              if (cursor) {
+                if (Array.isArray(cursor.value) && cursor.value.length > 0) {
+                  result[cursor.key] = cursor.value;
+                }
+                cursor.continue();
+              }
+            };
+            tx.oncomplete = function () {
+              db.close();
+              resolve(result);
+            };
+            tx.onerror = function () {
+              db.close();
+              resolve(result);
+            };
+          });
+        }).catch(function () {
+          return {};
+        });
+      }
+
+      function saveLessonImages(lessonId, list) {
+        return openImagesDb().then(function (db) {
+          return new Promise(function (resolve) {
+            const tx = db.transaction(IMAGES_STORE, "readwrite");
+            const store = tx.objectStore(IMAGES_STORE);
+            if (list && list.length > 0) {
+              store.put(list, lessonId);
+            } else {
+              store.delete(lessonId);
+            }
+            tx.oncomplete = function () {
+              db.close();
+              resolve();
+            };
+            tx.onerror = function () {
+              db.close();
+              resolve();
+            };
+          });
+        }).catch(function () {});
+      }
+
+      function replaceAllImagesInDb(newMap) {
+        return openImagesDb().then(function (db) {
+          return new Promise(function (resolve) {
+            const tx = db.transaction(IMAGES_STORE, "readwrite");
+            const store = tx.objectStore(IMAGES_STORE);
+            store.clear();
+            Object.keys(newMap).forEach(function (key) {
+              if (Array.isArray(newMap[key]) && newMap[key].length > 0) {
+                store.put(newMap[key], key);
+              }
+            });
+            tx.oncomplete = function () {
+              db.close();
+              resolve();
+            };
+            tx.onerror = function () {
+              db.close();
+              resolve();
+            };
+          });
+        }).catch(function () {});
+      }
+
+      function readImageFile(file) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onerror = function () { reject(new Error("Read error")); };
+          reader.onload = function () {
+            const originalUrl = String(reader.result);
+            const img = new Image();
+            img.onerror = function () { reject(new Error("Image error")); };
+            img.onload = function () {
+              const maxSide = 1600;
+              const needsResize = img.width > maxSide || img.height > maxSide;
+              const isSmallEnough = file.size > 0 && file.size <= 350 * 1024;
+
+              if (!needsResize && isSmallEnough) {
+                resolve(originalUrl);
+                return;
+              }
+
+              const scale = needsResize ? Math.min(maxSide / img.width, maxSide / img.height) : 1;
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/jpeg", 0.82));
+            };
+            img.src = originalUrl;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
       function formatWeekRange() {
         const now = new Date();
         const day = now.getDay();
@@ -593,6 +881,73 @@
         );
       }
 
+      function parseTimeRange(timeStr) {
+        const parts = timeStr.split(/[–-]/).map(function (s) { return s.trim(); });
+        if (parts.length !== 2) return null;
+        function toMinutes(t) {
+          const hm = t.split(":").map(Number);
+          if (hm.length !== 2 || isNaN(hm[0]) || isNaN(hm[1])) return null;
+          return hm[0] * 60 + hm[1];
+        }
+        const start = toMinutes(parts[0]);
+        const end = toMinutes(parts[1]);
+        if (start === null || end === null) return null;
+        return { start: start, end: end };
+      }
+
+      function findHighlightedLesson(now) {
+        const todayIndex = now.getDay();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+
+        const todayDay = SCHEDULE.find(function (d) { return d.dayIndex === todayIndex; });
+        if (todayDay) {
+          for (let i = 0; i < todayDay.lessons.length; i++) {
+            const l = todayDay.lessons[i];
+            const range = parseTimeRange(l.time);
+            if (range && nowMin >= range.start && nowMin < range.end) {
+              return { id: l.id, type: "current" };
+            }
+          }
+          for (let i = 0; i < todayDay.lessons.length; i++) {
+            const l = todayDay.lessons[i];
+            const range = parseTimeRange(l.time);
+            if (range && range.start > nowMin) {
+              return { id: l.id, type: "next" };
+            }
+          }
+        }
+
+        for (let offset = 1; offset <= 7; offset++) {
+          const nextDayIndex = (todayIndex + offset) % 7;
+          const nextDay = SCHEDULE.find(function (d) { return d.dayIndex === nextDayIndex; });
+          if (nextDay && nextDay.lessons.length > 0) {
+            return { id: nextDay.lessons[0].id, type: "next" };
+          }
+        }
+
+        return null;
+      }
+
+      function updateLessonHighlights() {
+        const target = findHighlightedLesson(new Date());
+        document.querySelectorAll(".lesson").forEach(function (lessonEl) {
+          lessonEl.classList.remove("is-current", "is-next");
+          const existingBadge = lessonEl.querySelector(".status-badge");
+          if (existingBadge) existingBadge.remove();
+
+          if (target && lessonEl.dataset.lessonId === target.id) {
+            lessonEl.classList.add(target.type === "current" ? "is-current" : "is-next");
+            const infoEl = lessonEl.querySelector(".lesson-info");
+            if (infoEl) {
+              const badge = document.createElement("span");
+              badge.className = "status-badge " + target.type;
+              badge.textContent = target.type === "current" ? "зараз" : "наступний";
+              infoEl.appendChild(badge);
+            }
+          }
+        });
+      }
+
       function createSvg(pathD) {
         const ns = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(ns, "svg");
@@ -610,18 +965,150 @@
       }
 
       let state = loadState();
+      let imagesMap = {};
       const saveTimers = {};
+      const lessonUiRefs = {};
 
       const daysListEl = document.getElementById("daysList");
       const weekRangeEl = document.getElementById("weekRange");
       const exportBtn = document.getElementById("exportBtn");
+      const clearBtn = document.getElementById("clearBtn");
       const importBtn = document.getElementById("importBtn");
       const importInput = document.getElementById("importInput");
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightboxImg");
 
       weekRangeEl.textContent = formatWeekRange();
 
+      function hasLessonContent(lessonId) {
+        const note = typeof state.notes[lessonId] === "string" ? state.notes[lessonId] : "";
+        const imgs = Array.isArray(imagesMap[lessonId]) ? imagesMap[lessonId] : [];
+        return note.trim().length > 0 || imgs.length > 0;
+      }
+
+      function flashSaved(lessonId) {
+        const ref = lessonUiRefs[lessonId];
+        if (!ref) return;
+        ref.saveHint.classList.add("visible");
+        clearTimeout(saveTimers[lessonId]);
+        saveTimers[lessonId] = setTimeout(function () {
+          ref.saveHint.classList.remove("visible");
+        }, 1100);
+      }
+
+      function openLightbox(src) {
+        lightboxImg.src = src;
+        lightbox.classList.add("open");
+        lightbox.setAttribute("aria-hidden", "false");
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+        lightbox.setAttribute("aria-hidden", "true");
+        lightboxImg.src = "";
+      }
+
+      lightbox.addEventListener("click", closeLightbox);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && lightbox.classList.contains("open")) {
+          closeLightbox();
+        }
+      });
+
+      function renderLessonImages(lessonId) {
+        const ref = lessonUiRefs[lessonId];
+        if (!ref) return;
+        const list = Array.isArray(imagesMap[lessonId]) ? imagesMap[lessonId] : [];
+        ref.imagesWrap.innerHTML = "";
+
+        list.forEach(function (src, index) {
+          const item = document.createElement("div");
+          item.className = "note-image-wrap";
+
+          const img = document.createElement("img");
+          img.className = "note-image";
+          img.src = src;
+          img.alt = "Прикріплене фото";
+          img.addEventListener("click", function () {
+            openLightbox(src);
+          });
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "note-image-remove";
+          removeBtn.title = "Видалити фото";
+          removeBtn.setAttribute("aria-label", "Видалити фото");
+          removeBtn.textContent = "×";
+          removeBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            const current = Array.isArray(imagesMap[lessonId]) ? imagesMap[lessonId].slice() : [];
+            current.splice(index, 1);
+            if (current.length > 0) {
+              imagesMap[lessonId] = current;
+            } else {
+              delete imagesMap[lessonId];
+            }
+            saveLessonImages(lessonId, imagesMap[lessonId] || []);
+            renderLessonImages(lessonId);
+            ref.toggleBtn.classList.toggle("has-note", hasLessonContent(lessonId));
+            flashSaved(lessonId);
+          });
+
+          item.appendChild(img);
+          item.appendChild(removeBtn);
+          ref.imagesWrap.appendChild(item);
+        });
+
+        ref.toggleBtn.classList.toggle("has-note", hasLessonContent(lessonId));
+      }
+
+      function addImageFilesToLesson(lessonId, files) {
+        if (!files || files.length === 0) return;
+        const imageFiles = Array.from(files).filter(function (f) {
+          return f && typeof f.type === "string" && f.type.startsWith("image/");
+        });
+        if (imageFiles.length === 0) return;
+
+        Promise.all(imageFiles.map(readImageFile)).then(function (dataUrls) {
+          const current = Array.isArray(imagesMap[lessonId]) ? imagesMap[lessonId].slice() : [];
+          imagesMap[lessonId] = current.concat(dataUrls);
+          return saveLessonImages(lessonId, imagesMap[lessonId]).then(function () {
+            renderLessonImages(lessonId);
+            flashSaved(lessonId);
+          });
+        }).catch(function () {
+          alert("Не вдалося додати фото.");
+        });
+      }
+
+      document.addEventListener("paste", function (e) {
+        if (!e.clipboardData || !e.clipboardData.items) return;
+        const files = [];
+        for (let i = 0; i < e.clipboardData.items.length; i++) {
+          const item = e.clipboardData.items[i];
+          if (item.type && item.type.startsWith("image/")) {
+            const file = item.getAsFile();
+            if (file) files.push(file);
+          }
+        }
+        if (files.length === 0) return;
+
+        let targetLesson = e.target && e.target.closest ? e.target.closest(".lesson.expanded") : null;
+        if (!targetLesson) {
+          const expanded = document.querySelectorAll(".lesson.expanded");
+          if (expanded.length === 1) {
+            targetLesson = expanded[0];
+          }
+        }
+        if (!targetLesson || !targetLesson.dataset.lessonId) return;
+
+        e.preventDefault();
+        addImageFilesToLesson(targetLesson.dataset.lessonId, files);
+      });
+
       function renderSchedule() {
         daysListEl.innerHTML = "";
+        Object.keys(lessonUiRefs).forEach(function (k) { delete lessonUiRefs[k]; });
         const todayIndex = new Date().getDay();
 
         SCHEDULE.forEach(function (day) {
@@ -648,6 +1135,7 @@
           day.lessons.forEach(function (lesson) {
             const lessonEl = document.createElement("div");
             lessonEl.className = "lesson color-" + lesson.color;
+            lessonEl.dataset.lessonId = lesson.id;
 
             const row = document.createElement("div");
             row.className = "lesson-row";
@@ -679,7 +1167,7 @@
 
             const toggleBtn = document.createElement("button");
             toggleBtn.type = "button";
-            toggleBtn.className = "toggle-btn" + (existingNote.trim().length > 0 ? " has-note" : "");
+            toggleBtn.className = "toggle-btn" + (hasLessonContent(lesson.id) ? " has-note" : "");
             toggleBtn.setAttribute("aria-expanded", "false");
             toggleBtn.setAttribute("aria-label", "Показати примітку для: " + lesson.subject);
             toggleBtn.title = "Примітка";
@@ -697,22 +1185,56 @@
 
             const textarea = document.createElement("textarea");
             textarea.className = "note-textarea";
-            textarea.placeholder = "Записати примітку...";
+            textarea.placeholder = "Записати примітку або вставити фото (Ctrl+V)...";
             textarea.value = existingNote;
             textarea.setAttribute("aria-label", "Примітка для " + lesson.subject);
+
+            const imagesWrap = document.createElement("div");
+            imagesWrap.className = "note-images";
 
             const noteFooter = document.createElement("div");
             noteFooter.className = "note-footer";
 
+            const photoInput = document.createElement("input");
+            photoInput.type = "file";
+            photoInput.accept = "image/*";
+            photoInput.multiple = true;
+            photoInput.className = "hidden-input";
+
+            const addPhotoBtn = document.createElement("button");
+            addPhotoBtn.type = "button";
+            addPhotoBtn.className = "add-photo-btn";
+            addPhotoBtn.textContent = "+ фото";
+
+            addPhotoBtn.addEventListener("click", function () {
+              photoInput.value = "";
+              photoInput.click();
+            });
+
+            photoInput.addEventListener("change", function () {
+              addImageFilesToLesson(lesson.id, photoInput.files);
+            });
+
             const saveHint = document.createElement("span");
             saveHint.className = "save-hint";
             saveHint.textContent = "Збережено";
+
+            noteFooter.appendChild(addPhotoBtn);
+            noteFooter.appendChild(photoInput);
             noteFooter.appendChild(saveHint);
 
             noteBox.appendChild(textarea);
+            noteBox.appendChild(imagesWrap);
             noteBox.appendChild(noteFooter);
             noteInner.appendChild(noteBox);
             noteCollapse.appendChild(noteInner);
+
+            lessonUiRefs[lesson.id] = {
+              toggleBtn: toggleBtn,
+              imagesWrap: imagesWrap,
+              saveHint: saveHint
+            };
+            renderLessonImages(lesson.id);
 
             toggleBtn.addEventListener("click", function () {
               const willExpand = !lessonEl.classList.contains("expanded");
@@ -736,14 +1258,9 @@
               } else {
                 delete state.notes[lesson.id];
               }
-              toggleBtn.classList.toggle("has-note", val.trim().length > 0);
+              toggleBtn.classList.toggle("has-note", hasLessonContent(lesson.id));
               saveState();
-
-              saveHint.classList.add("visible");
-              clearTimeout(saveTimers[lesson.id]);
-              saveTimers[lesson.id] = setTimeout(function () {
-                saveHint.classList.remove("visible");
-              }, 1100);
+              flashSaved(lesson.id);
             });
 
             row.appendChild(colorBar);
@@ -758,11 +1275,17 @@
 
           daysListEl.appendChild(card);
         });
+
+        updateLessonHighlights();
       }
 
-      /* Непомітна резервна копія приміток */
+      /* Непомітна резервна копія приміток і фото */
       exportBtn.addEventListener("click", function () {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const backup = {
+          notes: state.notes,
+          images: imagesMap
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -771,6 +1294,25 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+      });
+
+      clearBtn.addEventListener("click", function () {
+        const hasNotes = Object.keys(state.notes).some(function (key) {
+          return typeof state.notes[key] === "string" && state.notes[key].trim().length > 0;
+        });
+        const hasImages = Object.keys(imagesMap).some(function (key) {
+          return Array.isArray(imagesMap[key]) && imagesMap[key].length > 0;
+        });
+        if (!hasNotes && !hasImages) {
+          alert("Збережених нотаток поки немає.");
+          return;
+        }
+        const confirmed = confirm("Ви дійсно хочете повністю стерти всі нотатки та фото за тиждень?");
+        if (!confirmed) return;
+        state = { notes: {} };
+        imagesMap = {};
+        saveState();
+        replaceAllImagesInDb(imagesMap).then(renderSchedule);
       });
 
       importBtn.addEventListener("click", function () {
@@ -789,8 +1331,22 @@
               state = {
                 notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {}
               };
+              const nextImages = {};
+              if (parsed.images && typeof parsed.images === "object") {
+                Object.keys(parsed.images).forEach(function (key) {
+                  if (Array.isArray(parsed.images[key])) {
+                    const clean = parsed.images[key].filter(function (src) {
+                      return typeof src === "string" && src.startsWith("data:image/");
+                    });
+                    if (clean.length > 0) {
+                      nextImages[key] = clean;
+                    }
+                  }
+                });
+              }
+              imagesMap = nextImages;
               saveState();
-              renderSchedule();
+              replaceAllImagesInDb(imagesMap).then(renderSchedule);
             }
           } catch (err) {
             alert("Не вдалося прочитати файл копії.");
@@ -804,6 +1360,11 @@
       });
 
       renderSchedule();
+      loadAllImages().then(function (loaded) {
+        imagesMap = loaded;
+        Object.keys(lessonUiRefs).forEach(renderLessonImages);
+      });
+      setInterval(updateLessonHighlights, 30000);
     })();
   </script>
 </body>
